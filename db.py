@@ -38,6 +38,26 @@ def init_db():
             updated_at TEXT NOT NULL
         )""")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_products_unique ON products(product, platform, affiliate_url)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT DEFAULT '',
+            updated_at TEXT NOT NULL
+        )""")
+        conn.commit()
+
+def get_setting(key, default=""):
+    init_db()
+    with connect() as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    return row["value"] if row else default
+
+def set_setting(key, value):
+    init_db()
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (key, value, now()),
+        )
         conn.commit()
 
 def now():

@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from core import clean_text, make_copy, score_product, validate_affiliate_url
-from db import add_product, delete_product, init_db, list_products, update_product
+from db import add_product, delete_product, get_setting, init_db, list_products, set_setting, update_product
 
 st.set_page_config(page_title="Affiliate Agent V2", page_icon="🛍️", layout="wide")
 init_db()
@@ -61,7 +61,7 @@ for row in products:
     row["score"] = score_product(row)
 products_sorted = sorted(products, key=lambda r: r["score"], reverse=True)
 
-tabs = st.tabs(["Dashboard", "Tambah/Edit Produk", "Generator Konten", "Tracking Hasil", "Pemeriksaan", "Import/Ekspor"])
+tabs = st.tabs(["Dashboard", "Tambah/Edit Produk", "Generator Konten", "Tracking Hasil", "TikTok Affiliate", "Pemeriksaan", "Import/Ekspor"])
 
 with tabs[0]:
     c1, c2, c3, c4 = st.columns(4)
@@ -171,6 +171,59 @@ with tabs[3]:
             st.dataframe(df[["product", "platform", "clicks", "orders", "conversion_pct", "commission_earned"]], use_container_width=True, hide_index=True)
 
 with tabs[4]:
+    st.subheader("TikTok Ads Affiliate Program")
+    st.write("Menu ini menyiapkan jawaban dan mencatat status onboarding. Pengisian survei tetap dilakukan manual di browser yang login ke akun TikTok Ads yang benar.")
+    st.link_button("Buka survei onboarding TikTok Ads", "https://ads.tiktok.com/affiliate/onboarding/survey?modal=no&language=id")
+    with st.form("tiktok_affiliate_form"):
+        business_name = st.text_input("Business name", value=get_setting("tiktok_business_name", "Twinforce"))
+        website_url = st.text_input("Website URL (opsional)", value=get_setting("tiktok_website_url", "https://agentghost287-commits.github.io/"))
+        role_options = ["Creator", "Publisher/Website", "Agency/Network", "Other"]
+        saved_role = get_setting("tiktok_role", "Creator")
+        role = st.selectbox("What role best describes you?", role_options, index=role_options.index(saved_role) if saved_role in role_options else 0)
+        strategy_options = ["Short video", "Displaying Banners & Graphics", "Educational Blog & Reviews", "Email Marketing & Newsletter", "Direct Referral & Community", "Other"]
+        saved_strategies = [item for item in get_setting("tiktok_strategies", "Short video|Educational Blog & Reviews|Direct Referral & Community").split("|") if item in strategy_options]
+        strategies = st.multiselect("What promotional strategies do you use?", strategy_options, default=saved_strategies)
+        status_options = ["Belum diajukan", "Survei dikirim", "Menunggu review", "Disetujui", "Ditolak", "Perlu perbaikan"]
+        saved_status = get_setting("tiktok_status", "Belum diajukan")
+        status = st.selectbox("Status pendaftaran", status_options, index=status_options.index(saved_status) if saved_status in status_options else 0)
+        confirmation_notes = st.text_area("Catatan konfirmasi/status", value=get_setting("tiktok_confirmation_notes", ""), placeholder="Contoh: tanggal kirim, email konfirmasi, paket komisi, atau alasan review")
+        submitted = st.form_submit_button("Simpan draft & status")
+    if submitted:
+        set_setting("tiktok_business_name", clean_text(business_name, 180))
+        set_setting("tiktok_website_url", website_url.strip())
+        set_setting("tiktok_role", role)
+        set_setting("tiktok_strategies", "|".join(strategies))
+        set_setting("tiktok_status", status)
+        set_setting("tiktok_confirmation_notes", clean_text(confirmation_notes, 1000))
+        st.success("Draft dan status TikTok Affiliate tersimpan.")
+        st.rerun()
+    st.subheader("Checklist sebelum klik Confirmation")
+    tiktok_checks = [
+        "Akun TikTok Ads yang aktif sudah benar.",
+        "Business name sesuai nama bisnis atau akun kreator.",
+        "Website URL bisa dibuka publik.",
+        "Kode negara nomor HP Indonesia +62 dan nomor aktif.",
+        "Role dan strategi promosi sesuai aktivitas nyata.",
+        "Syarat program dan kebijakan promosi sudah dibaca.",
+        "Screenshot/email konfirmasi disimpan setelah survei dikirim.",
+    ]
+    passed_tiktok = sum(st.checkbox(item, key=f"tiktok_check_{i}") for i, item in enumerate(tiktok_checks))
+    st.metric("Checklist TikTok selesai", f"{passed_tiktok}/{len(tiktok_checks)}")
+    draft = "\n".join([
+        "TikTok Ads Affiliate Program — Draft Onboarding",
+        f"Business name: {get_setting('tiktok_business_name', 'Twinforce')}",
+        f"Website URL: {get_setting('tiktok_website_url', 'https://agentghost287-commits.github.io/')}",
+        "Phone number: isi manual dengan kode negara Indonesia +62",
+        f"Role: {get_setting('tiktok_role', 'Creator')}",
+        f"Promotional strategies: {get_setting('tiktok_strategies', 'Short video|Educational Blog & Reviews|Direct Referral & Community').replace('|', ', ')}",
+        f"Status: {get_setting('tiktok_status', 'Belum diajukan')}",
+        f"Catatan: {get_setting('tiktok_confirmation_notes', '')}",
+    ])
+    st.text_area("Draft jawaban siap salin", draft, height=220)
+    st.download_button("Unduh draft TikTok Affiliate .txt", draft, file_name="tiktok_affiliate_onboarding.txt")
+    st.warning("Jangan simpan password, OTP, atau nomor HP lengkap di catatan dashboard ini.")
+
+with tabs[5]:
     st.subheader("Pemeriksaan sebelum publikasi")
     checks = [
         "Saya punya hak/izin menggunakan foto, video, musik, dan materi produk.",
@@ -189,7 +242,7 @@ with tabs[4]:
     else:
         st.warning("Jangan publikasikan sebelum poin relevan diperiksa.")
 
-with tabs[5]:
+with tabs[6]:
     st.subheader("Import dan ekspor")
     uploaded = st.file_uploader("Import CSV produk", type=["csv"])
     if uploaded and st.button("Import CSV"):
