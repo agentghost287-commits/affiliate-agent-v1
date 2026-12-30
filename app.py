@@ -184,9 +184,11 @@ with tabs[4]:
         saved_strategies = [item for item in get_setting("tiktok_strategies", "Short video|Educational Blog & Reviews|Direct Referral & Community").split("|") if item in strategy_options]
         strategies = st.multiselect("What promotional strategies do you use?", strategy_options, default=saved_strategies)
         status_options = ["Belum diajukan", "Survei dikirim", "Menunggu review", "Disetujui", "Ditolak", "Perlu perbaikan"]
-        saved_status = get_setting("tiktok_status", "Belum diajukan")
+        saved_status = get_setting("tiktok_status", "Disetujui")
         status = st.selectbox("Status pendaftaran", status_options, index=status_options.index(saved_status) if saved_status in status_options else 0)
-        confirmation_notes = st.text_area("Catatan konfirmasi/status", value=get_setting("tiktok_confirmation_notes", ""), placeholder="Contoh: tanggal kirim, email konfirmasi, paket komisi, atau alasan review")
+        referral_link = st.text_input("Referral link TikTok Ads", value=get_setting("tiktok_referral_link", "https://getstartedtiktok.partnerlinks.io/3pfhe1rsud4x"))
+        commission_info = st.text_input("Komisi dasar", value=get_setting("tiktok_commission_info", "23% dari belanja advertiser baru selama 28 hari pada campaign pertama yang dibayar tunai"))
+        confirmation_notes = st.text_area("Catatan konfirmasi/status", value=get_setting("tiktok_confirmation_notes", "Onboarding selesai 2026-12-30. Available Balance $0.00, Pending Balance $0.00. Link referral dapat butuh sampai 5 menit untuk aktif."), placeholder="Contoh: tanggal kirim, email konfirmasi, paket komisi, atau alasan review")
         submitted = st.form_submit_button("Simpan draft & status")
     if submitted:
         set_setting("tiktok_business_name", clean_text(business_name, 180))
@@ -194,6 +196,8 @@ with tabs[4]:
         set_setting("tiktok_role", role)
         set_setting("tiktok_strategies", "|".join(strategies))
         set_setting("tiktok_status", status)
+        set_setting("tiktok_referral_link", referral_link.strip())
+        set_setting("tiktok_commission_info", clean_text(commission_info, 300))
         set_setting("tiktok_confirmation_notes", clean_text(confirmation_notes, 1000))
         st.success("Draft dan status TikTok Affiliate tersimpan.")
         st.rerun()
@@ -216,8 +220,10 @@ with tabs[4]:
         "Phone number: isi manual dengan kode negara Indonesia +62",
         f"Role: {get_setting('tiktok_role', 'Creator')}",
         f"Promotional strategies: {get_setting('tiktok_strategies', 'Short video|Educational Blog & Reviews|Direct Referral & Community').replace('|', ', ')}",
-        f"Status: {get_setting('tiktok_status', 'Belum diajukan')}",
-        f"Catatan: {get_setting('tiktok_confirmation_notes', '')}",
+        f"Status: {get_setting('tiktok_status', 'Disetujui')}",
+        f"Referral link: {get_setting('tiktok_referral_link', 'https://getstartedtiktok.partnerlinks.io/3pfhe1rsud4x')}",
+        f"Komisi dasar: {get_setting('tiktok_commission_info', '23% dari belanja advertiser baru selama 28 hari pada campaign pertama yang dibayar tunai')}",
+        f"Catatan: {get_setting('tiktok_confirmation_notes', 'Onboarding selesai 2026-12-30. Available Balance $0.00, Pending Balance $0.00.')}",
     ])
     st.text_area("Draft jawaban siap salin", draft, height=220)
     st.download_button("Unduh draft TikTok Affiliate .txt", draft, file_name="tiktok_affiliate_onboarding.txt")
